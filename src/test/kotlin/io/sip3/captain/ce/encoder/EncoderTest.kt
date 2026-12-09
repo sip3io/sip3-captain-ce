@@ -189,7 +189,7 @@ class EncoderTest : VertxTest() {
             deploy = {
                 vertx.deployTestVerticle(Encoder::class, config = JsonObject().apply {
                     put("encoder", JsonObject().apply {
-                        put("mtu_size", 160)
+                        put("mtu_size", 166)
                         put("bulk_size", 2)
                     })
                 })
@@ -363,6 +363,61 @@ class EncoderTest : VertxTest() {
                         val payload = ByteArray(PAYLOAD.size)
                         buffer.readBytes(payload)
                         assertArrayEquals(PAYLOAD, payload)
+                    }
+                    context.completeNow()
+                }
+            }
+        )
+    }
+
+    @Test
+    fun `Preserve frame order when later packet requires compression`() {
+        runTest(
+            deploy = {
+                vertx.deployTestVerticle(Encoder::class, config = JsonObject().apply {
+                    put("encoder", JsonObject().apply {
+                        put("mtu_size", 150)
+                        put("bulk_size", 2)
+                    })
+                })
+            },
+            execute = {
+                vertx.eventBus().localSend(RoutesCE.encoder, listOf(PACKET_2, PACKET))
+            },
+            assert = {
+                vertx.eventBus().consumer<List<Buffer>>(RoutesCE.sender) { event ->
+                    val buffers = event.body()
+                    context.verify {
+                        assertEquals(2, buffers.size)
+                        assertEquals(0, buffers[0].getByte(5).toInt())
+                        assertEquals(2, buffers[0].getByte(6).toInt())
+                        assertEquals(1, buffers[1].getByte(5).toInt())
+                    }
+                    context.completeNow()
+                }
+            }
+        )
+    }
+
+    @Test
+    fun `Flush partially filled encoder batch after timeout`() {
+        runTest(
+            deploy = {
+                vertx.deployTestVerticle(Encoder::class, config = JsonObject().apply {
+                    put("encoder", JsonObject().apply {
+                        put("bulk_size", 4)
+                        put("flush_interval", 20L)
+                    })
+                })
+            },
+            execute = {
+                vertx.eventBus().localSend(RoutesCE.encoder, listOf(PACKET))
+            },
+            assert = {
+                vertx.eventBus().consumer<List<Buffer>>(RoutesCE.sender) { event ->
+                    context.verify {
+                        assertEquals(1, event.body().size)
+                        assertEquals(166, event.body()[0].length())
                     }
                     context.completeNow()
                 }

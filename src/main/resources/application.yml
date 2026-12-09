@@ -55,8 +55,13 @@ version: 2026.1.1-SNAPSHOT
 #! Sender
 #sender:
 #  uri: udp://127.0.0.1:15060
+#  stream: false       # Continuous SIP3 v2 records over TCP only
+#  compression: zstd   # Used when stream is enabled
+#  tcp_cork: false     # Optional Linux native TCP aggregation; requires preferNativeTransport=true
 #  reconnection_timeout: 1000
 #  reuse_port: true
+#  queue_max_bytes: 1073741824  # Emergency RAM backlog ceiling shared by all Sender instances (1 GiB max)
+#  write_queue_max_bytes: 4194304  # TCP write-queue backpressure threshold per connection; not a hard memory limit
 #  ssl:
 #    key-store: ...
 #    key-store-password: ...

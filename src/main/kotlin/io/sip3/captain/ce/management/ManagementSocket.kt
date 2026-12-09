@@ -101,7 +101,7 @@ open class ManagementSocket : AbstractVerticle() {
 
         periodicStream = vertx.setPeriodic(0, registerDelay) {
             sendRegister { buffer ->
-                udp?.send(buffer, uri.port, uri.host)
+                udp?.send(buffer, uri.port, uri.host.removeSurrounding("[", "]"))
                     ?.onFailure { logger.error(it) { "DatagramSocket 'send()' failed." } }
             }
         }

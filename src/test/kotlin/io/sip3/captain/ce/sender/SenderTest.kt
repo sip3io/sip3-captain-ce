@@ -72,6 +72,43 @@ class SenderTest : VertxTest() {
     }
 
     @Test
+    fun `Emergency backlog limit drops excess but keeps earlier TCP data`() {
+        runTest(
+            deploy = {
+                vertx.deployTestVerticle(Sender::class, config = JsonObject().apply {
+                    put("sender", JsonObject().apply {
+                        put("uri", "tcp://$address:$port")
+                        put("reconnection_timeout", 100L)
+                        // One framed 13-byte message plus 12-byte delimiter.
+                        put("queue_max_bytes", 25L)
+                    })
+                })
+            },
+            execute = {
+                val message = Buffer.buffer(MESSAGE)
+                vertx.eventBus().localSend(RoutesCE.sender, listOf(message))
+                vertx.eventBus().localSend(RoutesCE.sender, listOf(message))
+            },
+            assert = {
+                val received = StringBuilder()
+                vertx.createNetServer()
+                    .connectHandler { socket ->
+                        socket.handler { buffer ->
+                            received.append(buffer.toString())
+                            if (received.length >= MESSAGE.length + 12) {
+                                context.verify {
+                                    assertEquals("$MESSAGE\r\n\r\n3PIS\r\n\r\n", received.toString())
+                                }
+                                context.completeNow()
+                            }
+                        }
+                    }
+                    .listen(port, address).coAwait()
+            }
+        )
+    }
+
+    @Test
     fun `Send TCP packet`() {
         runTest(
             deploy = {

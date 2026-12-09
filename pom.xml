@@ -15,7 +15,21 @@
         <version>2026.2.3-SNAPSHOT</version>
     </parent>
 
+    <properties>
+        <!-- Align with Vert.x 5.0.12 / Netty 4.2.13.Final. -->
+        <captain.netty.epoll.version>4.2.13.Final</captain.netty.epoll.version>
+    </properties>
+
     <dependencies>
+        <!-- Native Linux x86_64 transport for optional TCP_CORK. -->
+        <dependency>
+            <groupId>io.netty</groupId>
+            <artifactId>netty-transport-native-epoll</artifactId>
+            <version>${captain.netty.epoll.version}</version>
+            <classifier>linux-x86_64</classifier>
+            <scope>runtime</scope>
+        </dependency>
+
         <!-- SIP3 -->
         <dependency>
             <groupId>io.sip3.commons</groupId>

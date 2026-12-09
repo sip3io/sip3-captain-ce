@@ -132,7 +132,7 @@ class ManagementSocketTest : VertxTest() {
     }
     @Test
     fun `Send 'REGISTER' to remote host ipv6`() {
-        val remoteAddr = "[fe80::1]"
+        val remoteAddr = "[::1]"
         val remotePort = findRandomPort()
 
         runTest(
